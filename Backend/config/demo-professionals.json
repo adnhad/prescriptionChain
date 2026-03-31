@@ -1,0 +1,39 @@
+[
+  {
+    "role": "admin",
+    "identityId": "admin.local",
+    "fullName": "Admin Local",
+    "licenseNumber": "ADM-0001",
+    "profile": {
+      "email": "admin@prescriptionchain.local",
+      "phone": "+212600000001",
+      "address": "Casablanca",
+      "organization": "PrescriptionChain Administration"
+    }
+  },
+  {
+    "role": "doctor",
+    "identityId": "doctor.karim",
+    "fullName": "Dr. Karim Benani",
+    "licenseNumber": "DOC-2026-0001",
+    "profile": {
+      "email": "doctor@prescriptionchain.local",
+      "phone": "+212600000002",
+      "address": "Casablanca",
+      "specialty": "General Medicine",
+      "organization": "MedicalOrg"
+    }
+  },
+  {
+    "role": "pharmacist",
+    "identityId": "pharmacist.samira",
+    "fullName": "Pharm. Samira Chakir",
+    "licenseNumber": "PHA-2026-0001",
+    "profile": {
+      "email": "pharmacist@prescriptionchain.local",
+      "phone": "+212600000003",
+      "address": "Casablanca",
+      "organization": "PharmacyOrg"
+    }
+  }
+]

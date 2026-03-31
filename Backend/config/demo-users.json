@@ -1,0 +1,26 @@
+[
+  {
+    "identityId": "admin.local",
+    "secret": "adminpw-local",
+    "role": "admin",
+    "fullName": "Admin Local"
+  },
+  {
+    "identityId": "doctor.karim",
+    "secret": "doctorpw-local",
+    "role": "doctor",
+    "fullName": "Dr. Karim Benani"
+  },
+  {
+    "identityId": "pharmacist.samira",
+    "secret": "pharmacistpw-local",
+    "role": "pharmacist",
+    "fullName": "Pharm. Samira Chakir"
+  },
+  {
+    "identityId": "patient.hassan",
+    "secret": "patientpw-local",
+    "role": "patient",
+    "fullName": "Hassan Idrissi"
+  }
+]
