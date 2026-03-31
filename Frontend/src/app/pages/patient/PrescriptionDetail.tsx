@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { ArrowLeft, Calendar, Clock, FileText, Lock, MapPin, User } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, FileText, Lock, MapPin, QrCode, User } from "lucide-react";
 
 import { StatusBadge } from "../../components/StatusBadge";
 import { Button } from "../../components/ui/button";
@@ -39,6 +39,7 @@ export function PrescriptionDetail() {
   const doctor = (details.doctor || {}) as Record<string, unknown>;
   const patient = (details.patient || {}) as Record<string, unknown>;
   const medications = (details.medications || []) as Array<Record<string, unknown>>;
+  const qrCodeDataUrl = String(prescription.qrCodeDataUrl || "");
 
   return (
     <div className="p-8 max-w-4xl mx-auto">
@@ -77,6 +78,30 @@ export function PrescriptionDetail() {
       </Card>
 
       <div className="grid gap-6">
+        {qrCodeDataUrl && (
+          <Card className="p-6">
+            <h3 className="mb-4 flex items-center gap-2">
+              <QrCode className="size-5 text-[#2A9D8F]" />
+              QR de verification
+            </h3>
+            <div className="flex flex-col items-center gap-4 md:flex-row md:items-start">
+              <img
+                src={qrCodeDataUrl}
+                alt={`QR ordonnance ${String(prescription.prescriptionId)}`}
+                className="size-48 rounded-lg border bg-white p-3"
+              />
+              <div className="text-sm text-muted-foreground">
+                <p className="mb-2">
+                  Ce QR permet au pharmacien de retrouver rapidement cette ordonnance.
+                </p>
+                <p>
+                  ID de reference: <span className="font-mono text-foreground">{String(prescription.prescriptionId)}</span>
+                </p>
+              </div>
+            </div>
+          </Card>
+        )}
+
         <Card className="p-6">
           <h3 className="mb-4 flex items-center gap-2">
             <User className="size-5 text-[#2A9D8F]" />

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router";
+import jsQR from "jsqr";
 import {
   AlertTriangle,
   Camera,
@@ -34,9 +35,11 @@ export function VerifyPrescription() {
   const [scanSupported, setScanSupported] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const scanningActiveRef = useRef(false);
 
   useEffect(() => {
-    setScanSupported("BarcodeDetector" in window && "mediaDevices" in navigator);
+    setScanSupported(Boolean(navigator.mediaDevices?.getUserMedia));
   }, []);
 
   useEffect(() => {
@@ -46,6 +49,8 @@ export function VerifyPrescription() {
 
     void handleSearch(prescriptionId);
   }, [prescriptionId, token]);
+
+  useEffect(() => stopScanner, []);
 
   const status = String(prescriptionData?.status || "");
 
@@ -60,8 +65,14 @@ export function VerifyPrescription() {
   }, [status]);
 
   const stopScanner = () => {
+    scanningActiveRef.current = false;
     mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
     mediaStreamRef.current = null;
+
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+
     setIsScanning(false);
   };
 
@@ -106,50 +117,118 @@ export function VerifyPrescription() {
   };
 
   const handleScanQR = async () => {
-    if (!scanSupported || !videoRef.current) {
+    if (!scanSupported) {
       toast.info("Le scan camera n'est pas disponible dans ce navigateur.");
       return;
     }
 
-    const detector = new BarcodeDetector({ formats: ["qr_code"] });
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "environment" },
-    });
+    if (scanningActiveRef.current) {
+      return;
+    }
 
-    mediaStreamRef.current = stream;
-    videoRef.current.srcObject = stream;
-    await videoRef.current.play();
-    setIsScanning(true);
+    try {
+      const detector =
+        "BarcodeDetector" in window
+          ? new BarcodeDetector({ formats: ["qr_code"] })
+          : null;
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+      });
 
-    const scan = async () => {
-      if (!videoRef.current || !isScanning) {
+      mediaStreamRef.current = stream;
+      scanningActiveRef.current = true;
+      setIsScanning(true);
+
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => resolve());
+      });
+
+      const videoElement = videoRef.current;
+
+      if (!videoElement) {
+        stopScanner();
+        toast.error("Impossible d'initialiser l'aperçu camera.");
         return;
       }
 
-      const codes = await detector.detect(videoRef.current);
-      if (codes.length > 0 && codes[0].rawValue) {
-        try {
-          const raw = codes[0].rawValue;
-          const parsed = JSON.parse(raw) as { prescriptionId?: string };
-          const resolvedId = parsed.prescriptionId || raw;
-          setPrescriptionId(resolvedId);
-          stopScanner();
-          await handleSearch(resolvedId);
-          return;
-        } catch {
-          setPrescriptionId(codes[0].rawValue);
-          stopScanner();
-          await handleSearch(codes[0].rawValue);
+      videoElement.srcObject = stream;
+      await videoElement.play();
+
+      const scan = async () => {
+        const activeVideo = videoRef.current;
+
+        if (!activeVideo || !scanningActiveRef.current) {
           return;
         }
-      }
 
-      requestAnimationFrame(() => {
-        void scan();
-      });
-    };
+        let rawValue = "";
 
-    void scan();
+        if (detector) {
+          const codes = await detector.detect(activeVideo);
+          rawValue = codes[0]?.rawValue || "";
+        } else {
+          const canvas = canvasRef.current;
+
+          if (!canvas || activeVideo.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+            requestAnimationFrame(() => {
+              void scan();
+            });
+            return;
+          }
+
+          const width = activeVideo.videoWidth;
+          const height = activeVideo.videoHeight;
+
+          if (!width || !height) {
+            requestAnimationFrame(() => {
+              void scan();
+            });
+            return;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+
+          const context = canvas.getContext("2d", { willReadFrequently: true });
+
+          if (!context) {
+            stopScanner();
+            toast.error("Impossible d'initialiser l'analyse QR.");
+            return;
+          }
+
+          context.drawImage(activeVideo, 0, 0, width, height);
+          const imageData = context.getImageData(0, 0, width, height);
+          rawValue = jsQR(imageData.data, width, height)?.data || "";
+        }
+
+        if (rawValue) {
+          try {
+            const raw = rawValue;
+            const parsed = JSON.parse(raw) as { prescriptionId?: string };
+            const resolvedId = parsed.prescriptionId || raw;
+            setPrescriptionId(resolvedId);
+            stopScanner();
+            await handleSearch(resolvedId);
+            return;
+          } catch {
+            setPrescriptionId(rawValue);
+            stopScanner();
+            await handleSearch(rawValue);
+            return;
+          }
+        }
+
+        requestAnimationFrame(() => {
+          void scan();
+        });
+      };
+
+      void scan();
+    } catch (error) {
+      stopScanner();
+      toast.error(error instanceof Error ? error.message : "Impossible d'acceder a la camera.");
+    }
   };
 
   const details = (prescriptionData?.details || {}) as Record<string, unknown>;
@@ -181,6 +260,7 @@ export function VerifyPrescription() {
               {isScanning && (
                 <div className="mt-4">
                   <video ref={videoRef} className="w-full rounded-lg border" muted playsInline />
+                  <canvas ref={canvasRef} className="hidden" />
                   <Button variant="outline" className="mt-2 w-full" onClick={stopScanner}>
                     Arreter le scan
                   </Button>
