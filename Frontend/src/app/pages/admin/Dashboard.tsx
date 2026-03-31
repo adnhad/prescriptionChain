@@ -7,10 +7,20 @@ import {
   UserPlus,
   XCircle,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "../../components/ui/button";
 import { Card } from "../../components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../../components/ui/dialog";
 import { Input } from "../../components/ui/input";
+import { Label } from "../../components/ui/label";
 import {
   Table,
   TableBody,
@@ -30,13 +40,35 @@ export function AdminDashboard() {
   const [professionals, setProfessionals] = useState<Professional[]>([]);
   const [filter, setFilter] = useState<FilterType>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [createdCredentials, setCreatedCredentials] = useState<Record<string, string> | null>(null);
+  const [form, setForm] = useState({
+    role: "doctor",
+    identityId: "",
+    fullName: "",
+    licenseNumber: "",
+    email: "",
+    phone: "",
+    address: "",
+    specialty: "",
+  });
+
+  const loadProfessionals = async () => {
+    if (!token) {
+      return;
+    }
+
+    const result = await api.professionals.list(token);
+    setProfessionals(result);
+  };
 
   useEffect(() => {
     if (!token) {
       return;
     }
 
-    void api.professionals.list(token).then(setProfessionals).catch(console.error);
+    void loadProfessionals().catch(console.error);
   }, [token]);
 
   const filteredProfessionals = useMemo(
@@ -81,6 +113,58 @@ export function AdminDashboard() {
         item.professionalId === professionalId ? { ...item, ...updated } : item,
       ),
     );
+  };
+
+  const updateForm = (field: string, value: string) => {
+    setForm((current) => ({ ...current, [field]: value }));
+  };
+
+  const resetForm = () => {
+    setForm({
+      role: "doctor",
+      identityId: "",
+      fullName: "",
+      licenseNumber: "",
+      email: "",
+      phone: "",
+      address: "",
+      specialty: "",
+    });
+  };
+
+  const createProfessional = async () => {
+    if (!token) {
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      const payload = {
+        role: form.role,
+        identityId: form.identityId,
+        fullName: form.fullName,
+        licenseNumber: form.licenseNumber,
+        profile: {
+          email: form.email,
+          phone: form.phone,
+          address: form.address,
+          specialty: form.role === "doctor" ? form.specialty : "",
+        },
+      };
+      const result = await api.professionals.create(token, payload);
+      setCreatedCredentials({
+        identityId: String(result.credentials.identityId || ""),
+        secret: String(result.credentials.secret || ""),
+        role: String(result.credentials.role || ""),
+      });
+      await loadProfessionals();
+      resetForm();
+      toast.success("Professionnel cree et provisionne avec succes");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Creation impossible");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const getStatusBadge = (status: string) => {
@@ -155,7 +239,19 @@ export function AdminDashboard() {
 
       <Card className="p-6">
         <div className="mb-6">
-          <h2 className="mb-4">Gestion des professionnels</h2>
+          <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <h2>Gestion des professionnels</h2>
+            <Button
+              onClick={() => {
+                setCreatedCredentials(null);
+                setShowCreateDialog(true);
+              }}
+              className="bg-[#264653] hover:bg-[#1f3943] text-white"
+            >
+              <UserPlus className="size-4 mr-2" />
+              Ajouter un professionnel
+            </Button>
+          </div>
 
           <div className="mb-4">
             <div className="relative max-w-md">
@@ -285,6 +381,161 @@ export function AdminDashboard() {
           </Table>
         </div>
       </Card>
+
+      <Dialog
+        open={showCreateDialog}
+        onOpenChange={(open) => {
+          setShowCreateDialog(open);
+          if (!open) {
+            setCreatedCredentials(null);
+            resetForm();
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Ajouter un professionnel</DialogTitle>
+            <DialogDescription>
+              Creer le profil, provisionner l'identite Fabric et generer les identifiants
+              de connexion.
+            </DialogDescription>
+          </DialogHeader>
+
+          {createdCredentials ? (
+            <div className="space-y-4">
+              <Card className="border-[#2ECC71]/30 bg-[#2ECC71]/5 p-5">
+                <h3 className="mb-3 text-[#2ECC71]">Professionnel cree avec succes</h3>
+                <div className="space-y-2 text-sm">
+                  <p>
+                    Identite:{" "}
+                    <span className="font-mono text-foreground">
+                      {createdCredentials.identityId}
+                    </span>
+                  </p>
+                  <p>
+                    Secret initial:{" "}
+                    <span className="font-mono text-foreground">
+                      {createdCredentials.secret}
+                    </span>
+                  </p>
+                  <p>
+                    Role: <span className="text-foreground">{createdCredentials.role}</span>
+                  </p>
+                </div>
+              </Card>
+              <p className="text-sm text-muted-foreground">
+                Conservez ce secret maintenant. Il ne sera pas reaffiche automatiquement.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div>
+                <Label htmlFor="role">Role</Label>
+                <select
+                  id="role"
+                  value={form.role}
+                  onChange={(event) => updateForm("role", event.target.value)}
+                  className="mt-2 flex h-10 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                >
+                  <option value="doctor">Medecin</option>
+                  <option value="pharmacist">Pharmacien</option>
+                </select>
+              </div>
+              <div>
+                <Label htmlFor="identityId">Identite Fabric</Label>
+                <Input
+                  id="identityId"
+                  value={form.identityId}
+                  onChange={(event) => updateForm("identityId", event.target.value)}
+                  placeholder="doctor.saad"
+                  className="mt-2"
+                />
+              </div>
+              <div>
+                <Label htmlFor="fullName">Nom complet</Label>
+                <Input
+                  id="fullName"
+                  value={form.fullName}
+                  onChange={(event) => updateForm("fullName", event.target.value)}
+                  className="mt-2"
+                />
+              </div>
+              <div>
+                <Label htmlFor="licenseNumber">Licence</Label>
+                <Input
+                  id="licenseNumber"
+                  value={form.licenseNumber}
+                  onChange={(event) => updateForm("licenseNumber", event.target.value)}
+                  className="mt-2"
+                />
+              </div>
+              <div>
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  value={form.email}
+                  onChange={(event) => updateForm("email", event.target.value)}
+                  className="mt-2"
+                />
+              </div>
+              <div>
+                <Label htmlFor="phone">Telephone</Label>
+                <Input
+                  id="phone"
+                  value={form.phone}
+                  onChange={(event) => updateForm("phone", event.target.value)}
+                  className="mt-2"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <Label htmlFor="address">Adresse</Label>
+                <Input
+                  id="address"
+                  value={form.address}
+                  onChange={(event) => updateForm("address", event.target.value)}
+                  className="mt-2"
+                />
+              </div>
+              {form.role === "doctor" && (
+                <div className="md:col-span-2">
+                  <Label htmlFor="specialty">Specialite</Label>
+                  <Input
+                    id="specialty"
+                    value={form.specialty}
+                    onChange={(event) => updateForm("specialty", event.target.value)}
+                    className="mt-2"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowCreateDialog(false)}
+              disabled={isSubmitting}
+            >
+              {createdCredentials ? "Fermer" : "Annuler"}
+            </Button>
+            {!createdCredentials && (
+              <Button
+                onClick={() => void createProfessional()}
+                disabled={
+                  isSubmitting ||
+                  !form.identityId ||
+                  !form.fullName ||
+                  !form.licenseNumber ||
+                  !form.email
+                }
+                className="bg-[#264653] hover:bg-[#1f3943] text-white"
+              >
+                {isSubmitting ? "Provisionnement..." : "Creer et provisionner"}
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

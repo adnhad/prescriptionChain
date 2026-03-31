@@ -22,5 +22,11 @@
     "secret": "patientpw-local",
     "role": "patient",
     "fullName": "Hassan Idrissi"
+  },
+  {
+    "identityId": "doctor1",
+    "secret": "V0vn3r8-Kn8CP7fm",
+    "role": "doctor",
+    "fullName": "AD"
   }
 ]

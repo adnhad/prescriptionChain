@@ -58,6 +58,15 @@ export const api = {
   },
   professionals: {
     list: (token: string) => request<Record<string, unknown>[]>("/professionals", { token }),
+    create: (token: string, body: unknown) =>
+      request<{
+        professional: Record<string, unknown>;
+        credentials: Record<string, unknown>;
+      }>("/professionals", {
+        method: "POST",
+        token,
+        body,
+      }),
     me: (token: string) => request<Record<string, unknown>>("/professionals/me", { token }),
     updateMe: (token: string, body: unknown) =>
       request<Record<string, unknown>>("/professionals/me", {

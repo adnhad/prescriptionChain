@@ -6,7 +6,9 @@ import { asyncHandler } from "../lib/async-handler.js";
 import { assert } from "../lib/app-error.js";
 import { mergeProfessionalProfile } from "../lib/profile-helpers.js";
 import { requireAuth, requireRole } from "../middleware/auth-middleware.js";
+import { fabricCaService } from "../services/fabric-ca-service.js";
 import { fabricService } from "../services/fabric-service.js";
+import { identityRegistryService } from "../services/identity-registry-service.js";
 import { patientProfileStore } from "../services/patient-profile-store.js";
 import { pinataService } from "../services/pinata-service.js";
 
@@ -38,11 +40,29 @@ professionalRouter.post(
   requireRole("admin"),
   asyncHandler(async (req, res) => {
     const { role, identityId, fullName, licenseNumber, profile } = req.body;
+    const generatedSecret = crypto.randomBytes(12).toString("base64url");
 
     assert(role, 400, "role is required");
     assert(identityId, 400, "identityId is required");
     assert(fullName, 400, "fullName is required");
     assert(licenseNumber, 400, "licenseNumber is required");
+    assert(
+      role === "doctor" || role === "pharmacist",
+      400,
+      "role must be doctor or pharmacist",
+    );
+
+    const existingUser = await identityRegistryService.findUser(identityId);
+    assert(!existingUser, 409, `Identity ${identityId} already exists`);
+
+    try {
+      await fabricService.ensureIdentity(identityId);
+    } catch {
+      await fabricCaService.registerAndEnrollIdentity({
+        identityId,
+        secret: generatedSecret,
+      });
+    }
 
     const storedProfile = await pinataService.storeEncryptedJson({
       name: `professional-${fullName.replaceAll(" ", "-").toLowerCase()}`,
@@ -65,7 +85,31 @@ professionalRouter.post(
       req.user.identityId,
     );
 
-    res.status(201).json(created);
+    const activeProfessional =
+      created.status === "active"
+        ? created
+        : await fabricService.updateProfessionalStatus(
+            created.professionalId,
+            "active",
+            "Provisioned by admin",
+            req.user.identityId,
+          );
+
+    await identityRegistryService.addUser({
+      identityId,
+      secret: generatedSecret,
+      role,
+      fullName,
+    });
+
+    res.status(201).json({
+      professional: activeProfessional,
+      credentials: {
+        identityId,
+        secret: generatedSecret,
+        role,
+      },
+    });
   }),
 );
 
