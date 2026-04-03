@@ -93,7 +93,7 @@ export const professionalBootstrapService = {
     }
 
     if (existing) {
-      if (existing.status !== "active" && adminRecord?.status === "active") {
+      if (existing.status === "pending" && adminRecord?.status === "active") {
         await fabricService.updateProfessionalStatus(
           existing.professionalId,
           "active",

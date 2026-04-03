@@ -1,0 +1,10 @@
+{
+  "kind": "prescriptionchain-encrypted-payload",
+  "version": 1,
+  "createdAt": "2026-04-03T11:13:52.561Z",
+  "algorithm": "aes-256-gcm",
+  "iv": "4adef6a38addc4b34498ca06",
+  "authTag": "ee36af27d08ea22f084987dc3228c159",
+  "ciphertext": "Q/cNi8XAl+hDOKes/z+F2IZPVu8q8nalBCoKJIuXvgou0H6EWddh+IWptaC89RloXSF19R5WKzZqZyHIjUHEYuU0s+vJdH/AKTsCN7N8E2T21gLRh3eR7FmY9KtdA4iYr1rNdfEY3lVtzhJPeVDcRQF4kMxFq7lPsd9Eh11tf8yhtOk+zDonB6w+p9Uu+sMCj6qJstknkcnmsEiC+nw689ZP7WNQlNAbBnjozxVzKYRaUgHpq/cVFU0ejWS7Tm96TpBmJzGJhqpnuaqrh6y/8TID",
+  "plaintextHash": "814e0576162d262da865a44f0d840f0b07a2de8815be1a32ba397258efd2b2e8"
+}

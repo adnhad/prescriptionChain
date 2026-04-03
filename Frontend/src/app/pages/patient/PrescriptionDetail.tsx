@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { ArrowLeft, Calendar, Clock, FileText, Lock, MapPin, QrCode, User } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, Download, FileText, Lock, MapPin, QrCode, User } from "lucide-react";
 
 import { StatusBadge } from "../../components/StatusBadge";
 import { Button } from "../../components/ui/button";
@@ -97,6 +97,15 @@ export function PrescriptionDetail() {
                 <p>
                   ID de reference: <span className="font-mono text-foreground">{String(prescription.prescriptionId)}</span>
                 </p>
+                <Button asChild className="mt-4 bg-[#2A9D8F] hover:bg-[#238276] text-white">
+                  <a
+                    href={qrCodeDataUrl}
+                    download={`prescription-${String(prescription.prescriptionId)}.png`}
+                  >
+                    <Download className="size-4 mr-2" />
+                    Telecharger le QR
+                  </a>
+                </Button>
               </div>
             </div>
           </Card>

@@ -1,0 +1,10 @@
+{
+  "kind": "prescriptionchain-encrypted-payload",
+  "version": 1,
+  "createdAt": "2026-04-02T18:54:00.316Z",
+  "algorithm": "aes-256-gcm",
+  "iv": "2601820a1a64f33ade45c773",
+  "authTag": "f2644dd412ffd54c52835a2c4e5f7df1",
+  "ciphertext": "kEaosh8jc1ZX5HkATd/tIowiP5xchyuq0jBZ5k9kdX2S59n8UARuzyecApkxT5DmFKd/B1+4GkJTnfI10M/tJfajz6RAFrelQkfQKsMFjDkJu2q4/MJJMoBxsGj1C5zwNTYpS8DVNdD9yqlDC/nggRg6sXkQJFykcJsMp8Dsj+xrh+8sv1lRYJZeUlSSYvguW1ntSh6ao4Fw+8poDU78h4HUXmgDGQX8PwBG/5dTpHnhqvowAyCJONGE45S2x1B/xK41IYRvGY4hzpSig97s4UnJzPjkAHI0b2dsy14yP2iYkqX7Nm4qzlEUbw02EVu6G5uuVJ52RbsNISYKaDaWleuyNwE+qGxz8+PH5nzJWNxLXL9GD0EHqLipUzFJ/8rjSAFeC2kmA4Gm5la67cjcC8nInMb0gJB6X+5Goui37EweBCaTygTNRLqeCFeZPiSYG/3ioAa47MBuhtEOgr88/4KRyW3jpZ8JVU7sRRTrWCIpCkIm/m2y36elHMIlnj4WMP8e7/KPOoe+1rxf1j/5k/YtvOCZhf3bccM5vI+wp9u7F9t891d1wyXDNN80Ia2fcPzadH3APKAWqXf6cVJxPjjFPurgQHlRjJqAKYnZb+4NhaRKK6/qNrFKb6XR1c3ZWeM1BDaZljs6G7FfLg57vGpsHRbQFQJ17Dwmj46Q8SbZwHg=",
+  "plaintextHash": "2c3256f2dfb5775e6fab1509b8cfded276a72dac04e0e9bc8d1ec872ffffcbf3"
+}

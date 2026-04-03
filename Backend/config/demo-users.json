@@ -28,5 +28,11 @@
     "secret": "V0vn3r8-Kn8CP7fm",
     "role": "doctor",
     "fullName": "AD"
+  },
+  {
+    "identityId": "doctor.abadoubida",
+    "secret": "JUPTmMXwCF5dWc6D",
+    "role": "doctor",
+    "fullName": "abdelkaoui"
   }
 ]
